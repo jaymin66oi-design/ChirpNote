@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>ChirpNote • Acoustic messenger</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--ink:#162e31;--dim:#516567;--line:#d9dfd9;--base:#f5f6f1;--jade:#086556;--deep:#103e3b;--lime:#c7f788;--paper:#fff;--mono:ui-monospace,Consolas,monospace}
+  body{margin:0;background:var(--base);color:var(--ink);font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+  h1,h2,h3,p{margin:0}button,input,textarea,select{font:inherit;color:inherit}
+  button,select{cursor:pointer}button,a,input,select,textarea{touch-action:manipulation}
+  button{border:1px solid transparent;font-size:.9rem;line-height:1.2;font-weight:650;min-height:43px;border-radius:10px;padding:11px 16px;background:#eef2ef;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  button:disabled{opacity:.48;cursor:default}
+  button:hover:enabled{filter:brightness(.95)}
+  :focus-visible{outline:3px solid #ec9c41;outline-offset:3px}
+  input,textarea,select{border:1px solid #bacac4;border-radius:10px;background:white;padding:11px;min-width:0;max-width:100%}
+  textarea{width:100%;display:block;resize:vertical;font-size:1.125rem;padding:16px;min-height:128px}
+  button.primary{background:var(--jade);color:white}
+  button.secondary{background:white;border-color:var(--line)}
+  button svg{width:18px;height:18px;flex:none}
+  [hidden]{display:none!important}
+  .wrap{max-width:1050px;margin:auto;padding:0 24px 36px}
+  header,.brand,.row,.pair,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  header,.pair{justify-content:space-between}
+  header{padding:27px 0 24px}
+  h1{letter-spacing:-.05em;font-size:1.6rem;line-height:1.1}
+  .brand svg{width:38px;height:38px}
+  .label,.meter-label,.caption,.tag{font:600 .72rem/1.5 var(--mono);letter-spacing:.09em;text-transform:uppercase}
+  .label,.caption,.sub,.hint,.small,footer,summary{color:var(--dim)}
+  .sub{font-size:.87rem}
+  .hint,.small,footer{font-size:.83rem}
+  .monitor{border-radius:19px;background:var(--deep);color:#fff;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(180px,1fr) auto;align-items:center;gap:22px;padding:24px 26px;margin-bottom:20px}
+  .meter-label{color:#c1dcd4;display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#a9bebb}
+  .monitor.live .dot{background:var(--lime);box-shadow:0 0 0 4px #c7f78817}
+  #state{font-size:1.32rem;letter-spacing:-.025em;font-weight:620;line-height:1.25}
+  #detail{color:#ccded9;font-size:.83rem;margin-top:5px;overflow-wrap:anywhere}
+  #listen{background:var(--lime);color:#173d2a;min-height:48px}
+  #scope{display:block;width:100%;height:65px}
+  .instrument{min-width:0}
+  .instrument .pair{font:11px var(--mono);color:#b6d2cb;margin-top:5px}
+  .columns{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+  .panel{min-width:0;background:white;border:1px solid var(--line);border-radius:18px;padding:23px}
+  h2{font-size:1.21rem;font-weight:650;letter-spacing:-.025em}
+  h3{font-size:.95rem}
+  .tabs{margin:18px 0 16px;background:#f0f3f0;border-radius:12px;display:flex;padding:4px}
+  .tabs button{background:transparent;flex:1;font-size:.88rem;color:var(--dim);padding:9px;min-height:38px}
+  .tabs [aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 4px #14393818}
+  .stat{margin:8px 0 14px;font: .78rem/1.45 var(--mono);color:var(--dim)}
+  .actions{align-items:stretch;gap:8px}
+  .actions .primary{flex:auto;min-height:46px}
+  .hint{margin-top:13px}
+  #webHint{margin:0 0 12px}
+  .bad{color:#a7311b!important}
+  #empty{text-align:center;margin:48px auto 39px;max-width:290px}
+  #empty svg{width:55px;color:#649087;margin-bottom:10px}
+  #empty .sub{margin-top:6px}
+  .tag{font-size:.68rem;letter-spacing:.06em;color:var(--jade);background:#e3f3eb;border-radius:6px;padding:4px 8px}
+  .entry,.partial{border-top:1px solid var(--line);margin-top:16px;padding-top:14px;overflow-wrap:anywhere}
+  .entry p{margin:8px 0;white-space:pre-wrap;unicode-bidi:plaintext}
+  .entry button{margin-top:9px}
+  .entry textarea{font-size:.92rem;margin:10px 0 4px}
+  #feed{max-height:630px;overflow:auto}
+  .strip{padding:18px 0;display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap}
+  .strip button{min-height:38px;font-size:.83rem;padding:9px 13px}
+  .strip .hint{margin:0;flex:1 1 190px}
+  .partial{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .partial select,.partial button{font-size:.85rem;padding:9px;min-height:40px}
+  .bar{margin-top:13px;height:5px;background:#dce9e3;border-radius:20px;overflow:hidden}
+  #fill{width:0;height:100%;background:var(--jade)}
+  #testResult{margin:0 0 15px}
+  #clear{background:none;color:var(--dim);font-size:.81rem;min-height:36px;padding:6px}
+  .warning{background:#fff1d6;padding:12px 14px;border-radius:10px;margin-bottom:16px;font-size:.9rem;overflow-wrap:anywhere}
+  details{padding:15px 0;border-top:1px solid var(--line);font-size:.9rem}
+  summary{cursor:pointer;font-weight:600}
+  details p{margin-top:10px}
+  ol{padding-left:22px}
+  footer{padding-top:16px;border-top:1px solid var(--line)}
+  a{color:var(--jade)}
+  @media(max-width:820px){
+    .columns{grid-template-columns:1fr}
+    .monitor{grid-template-columns:1fr auto;gap:14px;padding:20px}
+    .instrument{grid-column:1/-1;grid-row:2}
+    #scope{height:36px}
+    .wrap{max-width:620px;padding:0 15px 28px}
+    header{padding:20px 0}
+    .panel{padding:18px}
+    #empty{margin:22px auto 12px}
+  }
+  @media(max-width:460px){
+    .monitor{grid-template-columns:1fr;gap:13px}
+    .instrument{grid-column:1;grid-row:2}
+    #listen{width:100%}
+    .brand svg{width:33px;height:33px}
+    h1{font-size:1.42rem}
+    .stat{font-size:.73rem}
+    .wrap{padding-inline:12px}
+    .actions button{padding-inline:11px}
+    header .sub{display:none}
+  }
+</style>
+</head>
+<body data-gateway="">
+<main class="wrap">
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#103e3b"/><path d="M8 18v4m6-10v16m6-21v26m6-18v10m6-7v4" fill="none" stroke="#c7f788" stroke-width="3.1" stroke-linecap="round"/></svg>
+    <h1>ChirpNote</h1>
+  </div>
+  <span class="sub" id="role">Acoustic messenger</span>
+</header>
+<section class="monitor" id="monitor" aria-label="Sound monitor">
+  <div>
+    <div class="meter-label"><span class="dot"></span><span id="mode">Microphone off</span></div>
+    <div id="state" role="status">Ready to send</div>
+    <div id="detail">Start listening on the receiving device first.</div>
+  </div>
+  <div class="instrument">
+    <canvas id="scope" aria-label="Live input or output spectrum from 800 to 5,550 Hz"></canvas>
+    <div class="pair"><span>800 Hz</span><span>5,550 Hz</span></div>
+  </div>
+  <button id="listen" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></svg>
+    <span id="micAction">Start listening</span>
+  </button>
+</section>
+<div id="notice" class="warning" role="alert" hidden></div>
+<div class="columns">
+  <section class="panel" aria-labelledby="composer">
+    <div class="pair"><h2 id="composer">Send</h2><span class="caption">6 tones · 24 bits</span></div>
+    <div class="tabs" role="group" aria-label="Type of transmission">
+      <button type="button" id="chat" aria-pressed="true">Message</button>
+      <button type="button" id="web" aria-pressed="false">Web request</button>
+    </div>
+    <div class="small" id="webHint" hidden>Send a public HTTPS address to a listening gateway. Keep listening here for its reply.</div>
+    <textarea id="draft" aria-label="Outgoing message" rows="4" maxlength="570" placeholder="Type a short message…" dir="auto">Hello!</textarea>
+    <div class="pair stat"><span id="byteCount"></span><span id="estimate"></span></div>
+    <div class="actions">
+      <button id="send" class="primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 9-18 9 4-9zm4 9h14"/></svg>
+        Send by sound
+      </button>
+      <button id="save" type="button" class="secondary">Save WAV</button>
+      <button id="stop" type="button" hidden>Stop</button>
+    </div>
+    <div class="bar" id="playBar" hidden><div id="fill"></div></div>
+    <div class="hint" id="sendHint">Use speakers at low volume to start. The tones will be audible.</div>
+    <div class="partial" id="replay" hidden>
+      <select id="part" aria-label="Last transmission to replay"></select>
+      <button id="retry" type="button">Replay</button>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="received">
+    <div class="pair"><div class="row"><h2 id="received">Received</h2><span class="tag" id="counter">0</span></div><button type="button" id="clear">Clear</button></div>
+    <div id="empty">
+      <svg viewBox="0 0 60 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 28l8-20h32l8 20v9H6z"/><path d="M6 27h16l3 5h10l3-5h16M23 18v3m7-8v12m7-9v5"/></svg>
+      <h3>Waiting for a message</h3>
+      <p class="sub">Choose Start listening, then play a message on a nearby device.</p>
+    </div>
+    <div id="feed" aria-live="polite"></div>
+  </section>
+</div>
+<div class="strip">
+  <div class="row">
+    <button id="test" type="button" class="secondary">Run self-test</button>
+    <button id="load" type="button" class="secondary">Decode WAV</button>
+    <input type="file" accept=".wav,audio/wav,audio/x-wav" id="file" hidden>
+  </div>
+  <span class="hint">One device? The self-test simulates a room with noise and echo.</span>
+</div>
+<p class="small" id="testResult" role="status" hidden></p>
+<details>
+  <summary>How to connect two devices</summary>
+  <ol>
+    <li>Open ChirpNote on both devices. Keep the pages in the foreground, about 30–60 cm apart.</li>
+    <li>Tap <b>Start listening</b> on the receiving device and grant microphone permission. Use a quiet room and built-in speakers.</li>
+    <li>Tap <b>Send by sound</b> on the other device. Take turns. If a packet is missing, replay that number on the sender.</li>
+  </ol>
+  <p>If your browser blocks microphone access for a local file, run <code>python start.py</code> from the project folder on that device. Open the address it prints.</p>
+</details>
+<details>
+  <summary>How web requests work</summary>
+  <p>On the online device, run <code>python start.py --gateway</code>, open the printed local address and start listening. On the other device, start listening and send a web request.</p>
+  <p>Review the incoming URL on the gateway before fetching it. The gateway user can edit the plain-text excerpt before sending. Pages with redirects, scripts or logins may not work. You can also paste a reply manually.</p>
+</details>
+<footer>Messages are audible and unencrypted. Anyone nearby can listen or send. Avoid private information. Microphone audio stays on this device.</footer>
+</main>
+<noscript>Enable JavaScript in your browser to run ChirpNote.</noscript>
+<script id="modem">
+/* ChirpNote v1 · acoustic modem. No network, UI or microphone dependencies. */
+const Modem = (() => {
+  'use strict';
+  const RATE = 16000, SLOT = 1280, SYNC = 960, LEAD = 2*SYNC;
+  const CHUNK = 95, MAX_PARTS = 6, MAX = CHUNK*MAX_PARTS;
+  const HEADER_SLOTS = 7, HEADER_END = LEAD + SLOT*HEADER_SLOTS;
+  const TAU = 2*Math.PI;
+  const text = new TextEncoder();
+
+  // GF(16) Reed–Solomon, four parity digits per lane, up to 11 data digits.
+  // Shorter blocks have implicit zero digits at the left. Symbols are nibbles.
+  const exp = [1];
+  for (let i=1; i<15; ++i) {
+    const x=exp[i-1]<<1;
+    exp.push(x >= 16 ? x ^ 0x13 : x);
+  }
+  function mul(x,y) {
+    return x && y ? exp[(exp.indexOf(x)+exp.indexOf(y)) % 15] : 0;
+  }
+  let gen = [1];
+  for (let i=1; i<=4; ++i) {
+    const p = Array(gen.length+1).fill(0);
+    gen.forEach((x,j) => { p[j]^=x; p[j+1]^=mul(x,exp[i]); });
+    gen=p;
+  }
+  function remainder(digits) {
+    const r = digits.slice();
+    for (let i=0; i<r.length-4; i++) {
+      const x=r[i];
+      for (let j=1; j<=4; j++) r[i+j]^=mul(x,gen[j]);
+    }
+    return r.slice(-4);
+  }
+  function protect(data) { return data.concat(remainder(data.concat([0,0,0,0]))); }
+  function syndrome(word) { return remainder(word).reduce((x,y)=>(x<<4)|y,0); }
+
+  // A syndrome depends only on the errors. Cache corrections for all one-
+  // and two-symbol errors once. CRCs also detect uncorrectable blocks.
+  const fixes = new Uint16Array(65536);
+  const single = [];
+  for (let pos=0; pos<15; pos++) {
+    for (let e=1; e<16; e++) {
+      const err = Array(15).fill(0);
+      err[pos]=e;
+      const code = (pos<<4)|e;
+      const s = syndrome(err);
+      fixes[s]=code;
+      for (const other of single) {
+        if ((other.code>>4)!==pos) fixes[s^other.s]=(other.code<<8)|code;
+      }
+      single.push({code,s});
+    }
+  }
+  function repair(word) {
+    const s=syndrome(word);
+    if (!s) return 0;
+    let fix=fixes[s], count=0;
+    if (!fix) throw Error('Uncorrectable tone errors');
+    while (fix) {
+      const at = ((fix>>4)&15) - (15-word.length);
+      if (at<0) throw Error('Invalid correction');
+      word[at]^=fix&15;
+      fix>>=8; count++;
+    }
+    return count;
+  }
+  // CRC-16/CCITT-FALSE for the header, CRC-32/ISO-HDLC for the body.
+  function crc16(src) {
+    let c=65535;
+    for(const b of src) {
+      c^=b<<8;
+      for(let i=0;i<8;i++) c=((c<<1)^((c&0x8000)?0x1021:0))&65535;
+    }
+    return c;
+  }
+  function crc32(src) {
+    let c=-1;
+    for(const b of src) {
+      c^=b;
+      for(let i=0;i<8;i++) c=(c>>>1)^((c&1)?0xedb88320:0);
+    }
+    return (~c)>>>0;
+  }
+  function pack(kind, message, id) {
+    const raw = text.encode(message);
+    if(![0,1,2].includes(kind) || !raw.length || raw.length>MAX) throw Error('Use 1–'+MAX+' UTF-8 bytes.');
+    const total=Math.ceil(raw.length/CHUNK);
+    return Array.from({length:total}, (_,index) => {
+      const bytes=raw.slice(index*CHUNK,(index+1)*CHUNK);
+      const meta=[0xd7,0x10|kind,id>>>8 & 255,id&255,index,total,bytes.length];
+      const hc=crc16(meta);
+      const header=Uint8Array.of(...meta,hc>>8,hc&255);
+      const crc=crc32([...meta,...bytes]);
+      const body=Uint8Array.of(...bytes,crc>>>24,crc>>>16,crc>>>8,crc);
+      return {header,body};
+    });
+  }
+  function unpackHeader(h) {
+    const [tag,type,hi,lo,index,total,len]=h;
+    if(tag!==0xd7 || type<16 || type>18 || crc16(h.subarray(0,7))!==(h[7]<<8|h[8])
+      || total<1 || total>MAX_PARTS || index>=total || !len || len>CHUNK
+      || (index+1<total && len!==CHUNK)) throw Error('Header did not pass checks');
+    return {kind:type&15,id:(hi<<8)|lo,index,total,len};
+  }
+  function slotsFor(n) { return Math.ceil(n/3)+4*Math.ceil(n/33); }
+  function samplesFor(p) { return HEADER_END+slotsFor(p.body.length)*SLOT; }
+  function duration(packets) {
+    return (2*EDGE + (packets.length-1)*GAP + packets.reduce((a,p)=>a+samplesFor(p),0))/RATE;
+  }
+
+  // Six lanes of 16 tones each. Change physical bands and rotate tone indices
+  // every slot, so a room resonance is less likely to wipe out one codeword.
+  function band(t,lane) { return (lane+t)%6; }
+  function shift(t,lane) { return (t*5+lane*3+(t>>2)*2)&15; }
+  const freq = i=>800+50*i;
+  const phase = i=>(i*i*0.871+0.31*i)%TAU;
+  const tones=Array.from({length:96}, (_,k) =>
+    Float32Array.from({length:SLOT},(_,i)=>{
+      const ramp=Math.min(1,i/64,(SLOT-1-i)/64);
+      return 0.084*Math.sin(TAU*freq(k)*i/RATE+phase(k))*(.5-.5*Math.cos(Math.PI*ramp));
+    }));
+  function chirp(phaseOffset) {
+    return Float32Array.from({length:SYNC},(_,i)=>{
+      const t=i/RATE;
+      const phi=TAU*t*(850+(5000-850)*i/(2*SYNC));
+      return Math.sin(phi+phaseOffset)*Math.min(1,i/60,(SYNC-1-i)/60);
+    });
+  }
+  const ref=chirp(0), quad=chirp(Math.PI/2);
+  const refPower=ref.reduce((a,x)=>a+x*x,0);
+  const EDGE=3200, GAP=2400;
+  function render(packets) {
+    if(!packets.length) throw Error('Empty transmission');
+    const out=new Float32Array(Math.round(duration(packets)*RATE));
+    let start=EDGE;
+    for(const packet of packets) {
+      for(let i=0;i<SYNC;i++) out[start+i]=ref[i]*0.16;
+      let t=0;
+      for (const bytes of [packet.header,packet.body]) {
+        for(let base=0;base<bytes.length;base+=33) {
+          const rows=Math.ceil(Math.min(33,bytes.length-base)/3);
+          for(let lane=0;lane<6;lane++) {
+            const data=Array.from({length:rows},(_,r)=>{
+              const b=bytes[base+3*r+(lane>>1)]||0;
+              return (lane&1)? b&15 : b>>4;
+            });
+            protect(data).forEach((v,r)=>{
+              const slot=t+r;
+              const k=band(slot,lane)*16+((v+shift(slot,lane))&15);
+              const wave=tones[k], pos=start+LEAD+slot*SLOT;
+              for(let j=0;j<SLOT;j++) out[pos+j]+=wave[j];
+            });
+          }
+          t+=rows+4;
+        }
+      }
+      start+=LEAD+SLOT*t+GAP;
+    }
+    return out;
+  }
+
+  // A 40 ms Hann window, centred 51 ms into each 80 ms tone.
+  // The leading guard gives room reflections from the previous slot time to fade.
+  const N=640;
+  const win=Float64Array.from({length:N},(_,i)=>.5-.5*Math.cos(TAU*i/N));
+  const coeff=Float64Array.from({length:96},(_,k)=>2*Math.cos(TAU*freq(k)/RATE));
+  function hearSlot(x,pos) {
+    const signal=new Float64Array(N);
+    for(let j=0;j<N;j++) signal[j]=x[pos+496+j]*win[j];
+    const digits=[];
+    for(let b=0;b<6;b++) {
+      let peak=-1, value=0;
+      for(let q=0;q<16;q++) {
+        const c=coeff[b*16+q];
+        let s=0, prev=0;
+        for(let i=0;i<N;i++) {
+          const next=signal[i]+c*s-prev;
+          prev=s; s=next;
+        }
+        const power=s*s+prev*prev-c*s*prev;
+        if(power>peak) { peak=power; value=q; }
+      }
+      digits.push(value);
+    }
+    return digits;
+  }
+  function readBytes(x,start,t,length) {
+    const bytes=new Uint8Array(length);
+    let corrected=0;
+    for(let base=0;base<length;base+=33) {
+      const rows=Math.ceil(Math.min(33,length-base)/3);
+      const words=Array.from({length:6},()=>[]);
+      for(let r=0;r<rows+4;r++,t++) {
+        const raw=hearSlot(x,start+LEAD+t*SLOT);
+        for(let lane=0;lane<6;lane++)
+          words[lane].push((raw[band(t,lane)]-shift(t,lane))&15);
+      }
+      for(let lane=0;lane<6;lane++) {
+        corrected+=repair(words[lane]);
+        for(let r=0;r<rows;r++) {
+          const i=base+3*r+(lane>>1);
+          if(i<length) bytes[i]|=words[lane][r]<<((lane&1)?0:4);
+        }
+      }
+    }
+    return {bytes,corrected};
+  }
+  // Streaming matched filter with in-phase and quadrature references.
+  // Search every other sample, then pick the strongest nearby arrival.
+  function syncScore(buf,offset) {
+    let a=0,b=0,e=0;
+    for(let i=0;i<SYNC;i++) {
+      const y=buf[offset+i];
+      a+=y*ref[i]; b+=y*quad[i]; e+=y*y;
+    }
+    return e<1e-7 ? 0 : (a*a+b*b)/(e*refPower);
+  }
+  class Receiver {
+    constructor(onPacket,onIssue=()=>{},onLock=()=>{}) {
+      this.packet=onPacket; this.issue=onIssue; this.lock=onLock;
+      this.buf=new Float32Array(RATE*6); this.reset();
+    }
+    reset() { this.n=0; this.pos=0; this.sync=-1; this.head=null; }
+    push(samples) {
+      for(let i=0;i<samples.length;i+=2048) {
+        const part=samples.subarray(i,i+2048);
+        this.buf.set(part,this.n); this.n+=part.length;
+        this.scan();
+      }
+    }
+    drop(n) {
+      this.buf.copyWithin(0,n,this.n);
+      this.n-=n; this.pos=0; this.sync=-1; this.head=null;
+    }
+    scan() {
+      while(true) {
+        if(this.sync<0) {
+          const last=this.n-SYNC-480;
+          for(;this.pos<=last;this.pos+=2) {
+            let best=syncScore(this.buf,this.pos);
+            if(best<.051) continue;
+            this.sync=this.pos;
+            for(let j=this.pos+1;j<=this.pos+480;j++) {
+              const s=syncScore(this.buf,j);
+              if(s>best) { this.sync=j; best=s; }
+            }
+            this.lock(null);
+            break;
+          }
+          if(this.sync<0) {
+            if(this.pos>4096) this.drop(this.pos);
+            return;
+          }
+        }
+        if(this.n<this.sync+HEADER_END) return;
+        if(!this.head) {
+          try {
+            const head=readBytes(this.buf,this.sync,0,9);
+            this.head={...head,...unpackHeader(head.bytes)};
+          } catch(err) {
+            this.drop(this.sync+SYNC); this.issue(err.message); continue;
+          }
+          this.lock(this.head);
+        }
+        const h=this.head;
+        const end=this.sync+HEADER_END+slotsFor(h.len+4)*SLOT;
+        if(this.n<end) return;
+        let packet;
+        try {
+          const body=readBytes(this.buf,this.sync,HEADER_SLOTS,h.len+4);
+          const bytes=body.bytes.subarray(0,h.len);
+          const actual=new DataView(body.bytes.buffer).getUint32(h.len);
+          if(actual!==crc32([...h.bytes.subarray(0,7),...bytes])) throw Error('Packet checksum mismatch');
+          packet={...h,bytes,corrected:h.corrected+body.corrected};
+        } catch(err) {
+          this.issue(err.message,h);
+        }
+        // A stopped transmission may be followed immediately by a replay.
+        // On a bad body, re-scan its samples for a newer sync chirp.
+        this.drop(packet ? end : this.sync+HEADER_END);
+        if(packet) this.packet(packet);
+      }
+    }
+  }
+
+  // Keep partial messages so replaying a missing packet can finish the transfer.
+  class Inbox {
+    constructor() { this.pending=new Map(); }
+    accept(p) {
+      const now=Date.now(), key=[p.kind,p.id,p.total].join('/');
+      for(const [k,m] of this.pending) if(now-m.updated>300000) this.pending.delete(k);
+      let m=this.pending.get(key);
+      if(!m) {
+        if(this.pending.size>=32) this.pending.delete(this.pending.keys().next().value);
+        m={parts:Array(p.total).fill(null),corrected:0,updated:now};
+        this.pending.set(key,m);
+      }
+      if(m.done) return {duplicate:true};
+      m.updated=now;
+      if(!m.parts[p.index]) m.corrected+=p.corrected;
+      m.parts[p.index]=p.bytes;
+      const missing=m.parts.flatMap((x,i)=>x?[]:[i+1]);
+      if(missing.length) return {missing};
+      const joined=new Uint8Array(m.parts.reduce((sum,x)=>sum+x.length,0));
+      m.parts.forEach((x,i)=>joined.set(x,i*CHUNK));
+      m.done=true;
+      return {kind:p.kind, body:new TextDecoder('utf-8',{fatal:true}).decode(joined), corrected:m.corrected};
+    }
+  }
+  // Fractional phase survives audio callback boundaries (e.g. 44.1 kHz).
+  class Resampler {
+    constructor(inputRate) {
+      this.step=inputRate/RATE; this.phase=0; this.prev=null;
+    }
+    push(input) {
+      if(!input.length) return new Float32Array();
+      const out=new Float32Array(Math.ceil((input.length+2)/this.step)+2);
+      let n=0, p=this.phase;
+      for(let i=0;i<input.length;i++) {
+        const y=input[i];
+        if(this.prev!==null) {
+          while(p<1) { out[n++]=this.prev+(y-this.prev)*p; p+=this.step; }
+          p-=1;
+        }
+        this.prev=y;
+      }
+      this.phase=p; return out.subarray(0,n);
+    }
+  }
+  function wav(samples) {
+    const buf=new ArrayBuffer(44+samples.length*2), d=new DataView(buf);
+    const str=(offset,s)=>[...s].forEach((c,i)=>d.setUint8(offset+i,c.charCodeAt(0)));
+    const u16=(o,x)=>d.setUint16(o,x,true), u32=(o,x)=>d.setUint32(o,x,true);
+    str(0,'RIFF'); u32(4,buf.byteLength-8); str(8,'WAVE'); str(12,'fmt ');
+    u32(16,16); u16(20,1); u16(22,1); u32(24,RATE); u32(28,RATE*2);
+    u16(32,2); u16(34,16); str(36,'data'); u32(40,samples.length*2);
+    samples.forEach((x,i)=>d.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,x))*32767),true));
+    return buf;
+  }
+  return {RATE,MAX,CHUNK,MAX_PARTS,pack,render,duration,Receiver,Inbox,Resampler,wav};
+})();
+</script>
+<script id="app">
+(() => {
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const gateway=document.body.dataset.gateway;
+  const labels=['Message','Web request','Page excerpt'];
+  const size=s=>new TextEncoder().encode(s).length;
+  const fmt=n=>n.toFixed(1)+' s';
+  const drafts=[$('draft').value,'https://example.com/'];
+  let kind=0, ctx, stream, capture, input, silent, inMeter, outMeter, playing, last;
+  let inbox=new Modem.Inbox(), mutedUntil=0, audioPending=false, workletReady=false;
+  const partials=new Map();
+  if(gateway) $('role').textContent='Web gateway · approval required';
+
+  function warn(message='') {
+    $('notice').hidden=!message;
+    $('notice').textContent=message;
+  }
+  function status(title,detail) {
+    $('state').textContent=title;
+    $('detail').textContent=detail;
+    $('monitor').classList.toggle('live',!!(stream||playing));
+    $('mode').textContent=playing?'Speaker active':stream?'Microphone on':'Microphone off';
+    $('micAction').textContent=stream?'Stop listening':'Start listening';
+  }
+  function standby(message='') {
+    status(stream?'Listening':'Ready to send',message || (stream?
+      'Waiting for a ChirpNote signal.':'Start listening on the receiving device first.'));
+  }
+  function randID() { return crypto.getRandomValues(new Uint16Array(1))[0]; }
+  function requestAddress(value) {
+    const u=new URL(value.trim());
+    if(u.protocol!=='https:' || !u.hostname || u.username || u.password || u.port)
+      throw Error('Use a public https:// address without login details or a custom port.');
+    u.hash='';
+    return u.href;
+  }
+  function contents() {
+    const v=$('draft').value;
+    if(!v.trim()) throw Error('Enter a message.');
+    return kind===1 ? requestAddress(v) : v;
+  }
+  function refresh() {
+    let packets, value=$('draft').value;
+    try { value=contents(); packets=Modem.pack(kind,value,0); } catch {}
+    const n=size(value);
+    $('byteCount').textContent=n+' / '+Modem.MAX+' bytes';
+    $('byteCount').classList.toggle('bad',n>Modem.MAX);
+    $('estimate').textContent=packets ? packets.length+' packet'+(packets.length===1?'':'s')+' · '+fmt(Modem.duration(packets)) :
+      n>Modem.MAX ? 'Shorten the text' : kind===1?'Use an HTTPS URL':'';
+    const busy=!!playing||audioPending;
+    $('send').disabled=!packets||busy;
+    $('save').disabled=!packets||busy;
+    $('listen').disabled=busy;
+    $('retry').disabled=busy;
+    $('test').disabled=busy;
+    $('load').disabled=busy;
+    $('stop').hidden=!playing;
+    $('save').hidden=!!playing;
+    $('playBar').hidden=!playing;
+    document.querySelectorAll('.reply').forEach(b=>b.disabled=busy||!b.valid);
+  }
+  function choose(k) {
+    drafts[kind]=$('draft').value; kind=k;
+    $('chat').setAttribute('aria-pressed',String(k===0));
+    $('web').setAttribute('aria-pressed',String(k===1));
+    $('webHint').hidden=k===0;
+    $('draft').value=drafts[k];
+    $('draft').setAttribute('aria-label',k?'Public HTTPS URL':'Outgoing message');
+    $('draft').placeholder=k?'https://example.com/':'Type a short message…';
+    $('draft').spellcheck=!k;
+    refresh();
+  }
+  $('chat').onclick=()=>choose(0);
+  $('web').onclick=()=>choose(1);
+  $('draft').oninput=refresh;
+
+  // No permissions or sound until the user requests them.
+  async function audio() {
+    if(!ctx || ctx.state==='closed') {
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(!Audio) throw Error('This browser does not support Web Audio.');
+      ctx=new Audio();
+      workletReady=false;
+    }
+    if(ctx.state!=='running') await ctx.resume();
+    return ctx;
+  }
+  function meter() {
+    const a=ctx.createAnalyser();
+    a.fftSize=2048; a.smoothingTimeConstant=.48;
+    a.minDecibels=-90; a.maxDecibels=-24;
+    return a;
+  }
+  const canvas=$('scope'), paint=canvas.getContext('2d');
+  const bins=new Uint8Array(1024);
+  let drawing=false;
+  function draw() {
+    if(drawing) return;
+    function frame() {
+      const src=playing?outMeter:inMeter;
+      const scale=window.devicePixelRatio||1;
+      const w=canvas.clientWidth, h=canvas.clientHeight;
+      if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)) {
+        canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+      }
+      paint.setTransform(scale,0,0,scale,0,0);
+      paint.clearRect(0,0,w,h);
+      if(src) src.getByteFrequencyData(bins);
+      const step=w/96;
+      for(let i=0;i<96;i++) {
+        const k=src?Math.round((800+50*i)*src.fftSize/ctx.sampleRate):0;
+        const v=src?Math.max(bins[k]||0,bins[k+1]||0)/255:0;
+        const bar=Math.max(3,v*h);
+        paint.fillStyle=v>.15?'#c7f788':'#6f9b8f';
+        paint.fillRect(i*step,(h-bar)/2,Math.max(1,step*.62),bar);
+      }
+      drawing=!!src;
+      if(drawing) requestAnimationFrame(frame);
+    }
+    frame();
+  }
+  window.addEventListener('resize',draw);
+  draw();
+
+  function el(tag,txt='',css='') {
+    const node=document.createElement(tag);
+    node.textContent=txt; node.className=css;
+    return node;
+  }
+  function prepareRequest(entry,url) {
+    let addr;
+    try {
+      addr=requestAddress(url);
+      if(addr!==url) throw Error('Unexpected address format');
+    } catch { entry.append(el('div','Invalid request address.','small bad')); return; }
+    if(!gateway) {
+      entry.append(el('div','To fetch pages here, open ChirpNote using python start.py --gateway. You can also send a manual reply.','small'));
+      return;
+    }
+    const review=el('button','Fetch preview','secondary');
+    const info=el('div','Only fetch public addresses you recognise.','hint');
+    entry.append(info,review);
+    review.onclick=async()=>{
+      review.disabled=true;
+      info.textContent='Fetching the public page…';
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),16000);
+      try {
+        const r=await fetch('/preview',{method:'POST',credentials:'omit',redirect:'error',
+          headers:{'Content-Type':'application/json','X-ChirpNote':gateway},
+          body:JSON.stringify({url:addr}),signal:controller.signal});
+        const data=await r.json();
+        if(!r.ok) throw Error(data.error||'Preview unavailable');
+        const area=el('textarea'), send=el('button','Send excerpt by sound','primary reply');
+        const length=el('div','','small');
+        area.value=data.text; area.rows=6; area.dir='auto';
+        area.setAttribute('aria-label','Edit outgoing page excerpt');
+        function count() {
+          const n=size(area.value);
+          send.valid=!!area.value.trim() && n<=Modem.MAX;
+          length.textContent=n+' / '+Modem.MAX+' bytes'+(send.valid?' · '+fmt(Modem.duration(Modem.pack(2,area.value,0))):'');
+          refresh();
+        }
+        send.onclick=()=>sendMessage(2,area.value);
+        area.oninput=count;
+        info.textContent='Review and edit the excerpt before transmitting.';
+        review.remove(); entry.append(area,length,send); count();
+      } catch(e) {
+        info.textContent=e.name==='AbortError'?'Request timed out.':e.message;
+        review.disabled=false;
+      } finally {clearTimeout(timer);}
+    };
+  }
+  function display(msg,source) {
+    const entry=el('article','','entry');
+    const top=el('div','','pair');
+    top.append(el('span',labels[msg.kind],'tag'),el('span',
+      new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+source,'small'));
+    const body=el('p',msg.body);
+    body.dir=msg.kind===1?'ltr':'auto';
+    entry.append(top,body);
+    if(msg.corrected) entry.append(el('div',msg.corrected+' tone errors corrected','small'));
+    if(msg.kind===1) prepareRequest(entry,msg.body);
+    $('feed').prepend(entry);
+    $('feed').scrollTop=0;
+    $('empty').hidden=true;
+    $('counter').textContent=String(Number($('counter').textContent)+1);
+    while($('feed').querySelectorAll('article').length>40)
+      $('feed').querySelectorAll('article')[40].remove();
+  }
+  $('clear').onclick=()=>{
+    $('feed').replaceChildren(); $('empty').hidden=false;
+    $('counter').textContent='0'; inbox=new Modem.Inbox(); partials.clear();
+  };
+  function progress(p,missing) {
+    const key=[p.kind,p.id,p.total].join('/');
+    if(!missing) {
+      if(partials.has(key)) partials.get(key).remove();
+      partials.delete(key); return;
+    }
+    let row=partials.get(key);
+    if(!row) {
+      if(partials.size>=12) { const k=partials.keys().next().value; partials.get(k).remove(); partials.delete(k); }
+      row=el('div','','partial small'); partials.set(key,row);
+      $('empty').hidden=true; $('feed').prepend(row);
+    }
+    row.textContent=labels[p.kind]+' · '+(p.total-missing.length)+' of '+p.total+' received. Waiting for '+missing.join(', ')+'.';
+  }
+  function received(p) {
+    try {
+      const msg=inbox.accept(p);
+      if(msg.duplicate) {standby('Already received this transmission.');return;}
+      progress(p,msg.missing);
+      if(msg.missing) {standby('Received packet '+(p.index+1)+' of '+p.total+'.');return;}
+      display(msg,'Microphone'); standby('Received '+size(msg.body)+' bytes.'); warn();
+    } catch(e) {warn('The message could not be assembled. Send it again.');standby();}
+  }
+  const rx=new Modem.Receiver(received,(why,p)=>{
+    standby((p?'Packet '+(p.index+1)+' failed. ':'Signal missed. ')+why+'. Try replaying.');
+  },h=>status('Receiving',h?'Packet '+(h.index+1)+' of '+h.total:'Checking the header…'));
+  let converter;
+  function consume(x) {
+    if(!stream || playing || ctx.currentTime<mutedUntil) return;
+    rx.push(converter.push(x));
+  }
+  // AudioWorklet batches samples to avoid depending on display refresh timing.
+  // The legacy path also works on browsers which reject blob worklets.
+  const processor=[
+    'class PCM extends AudioWorkletProcessor {',
+    ' constructor(){ super(); this.x=new Float32Array(1024); this.i=0; }',
+    ' process(inputs){const v=inputs[0][0]; if(v) for(const y of v){',
+    '   this.x[this.i++]=y; if(this.i===1024){this.port.postMessage(this.x);this.i=0;}',
+    ' } return true; }',
+    '} registerProcessor("chirpnote-pcm",PCM);'
+  ].join('\n');
+  async function makeCapture() {
+    if(ctx.audioWorklet && window.AudioWorkletNode) {
+      try {
+        if(!workletReady) {
+          const url=URL.createObjectURL(new Blob([processor],{type:'text/javascript'}));
+          try { await ctx.audioWorklet.addModule(url); workletReady=true; }
+          finally {URL.revokeObjectURL(url);}
+        }
+        const node=new AudioWorkletNode(ctx,'chirpnote-pcm',{channelCount:1,channelCountMode:'explicit'});
+        node.port.onmessage=e=>consume(e.data);
+        return node;
+      } catch { /* Fall back to a silent ScriptProcessorNode. */ }
+    }
+    const node=ctx.createScriptProcessor(2048,1,1);
+    node.onaudioprocess=e=>consume(e.inputBuffer.getChannelData(0));
+    return node;
+  }
+  function turnOff() {
+    if(capture?.port) {capture.port.onmessage=null; capture.port.close();}
+    if(capture && 'onaudioprocess' in capture) capture.onaudioprocess=null;
+    for(const node of [input,inMeter,capture,silent]) if(node) node.disconnect();
+    input=inMeter=capture=silent=null;
+    if(stream) for(const track of stream.getTracks()) {track.onended=null; track.stop();}
+    stream=null; rx.reset(); standby(); refresh(); draw();
+  }
+  $('listen').onclick=async()=>{
+    if(stream) {turnOff();return;}
+    audioPending=true; refresh(); warn();
+    try {
+      if(!navigator.mediaDevices?.getUserMedia) throw Error('Open the file in a browser or use python start.py on this device to enable the microphone.');
+      status('Starting microphone','Allow microphone access when prompted.');
+      await audio();
+      stream=await navigator.mediaDevices.getUserMedia({audio:{
+        channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false
+      }});
+      converter=new Modem.Resampler(ctx.sampleRate);
+      input=ctx.createMediaStreamSource(stream); capture=await makeCapture();
+      silent=ctx.createGain(); silent.gain.value=0;
+      inMeter=meter();
+      input.connect(inMeter); inMeter.connect(capture);
+      capture.connect(silent); silent.connect(ctx.destination);
+      stream.getAudioTracks()[0].onended=()=>{turnOff();warn('Microphone disconnected. Start listening again.');};
+      await ctx.resume(); rx.reset(); standby(); draw();
+    } catch(e) {
+      turnOff();
+      warn(e.name==='NotAllowedError'?'Microphone access was blocked. Allow it in your browser and device settings, or try python start.py.':e.message);
+    } finally {audioPending=false; refresh();}
+  };
+  function remember(packets) {
+    last=packets;
+    const list=$('part'); list.replaceChildren();
+    list.add(new Option('Last send · all packets','all'));
+    if(last.length>1) last.forEach((_,i)=>list.add(new Option('Packet '+(i+1)+' of '+last.length,String(i))));
+    $('replay').hidden=false;
+  }
+  async function transmit(packets,saveLast) {
+    if(playing||audioPending) return;
+    audioPending=true;refresh();warn();
+    try {
+      await audio();
+      const samples=Modem.render(packets);
+      const buf=ctx.createBuffer(1,samples.length,Modem.RATE); buf.copyToChannel(samples,0);
+      const src=ctx.createBufferSource(); src.buffer=buf;
+      outMeter=meter(); src.connect(outMeter); outMeter.connect(ctx.destination);
+      rx.reset();
+      const when=ctx.currentTime+.06;
+      const job={src,stop:false,frame:0};
+      src.onended=()=>{
+        cancelAnimationFrame(job.frame);src.disconnect();outMeter.disconnect();outMeter=null;
+        mutedUntil=ctx.currentTime+.18;
+        if(stream) converter=new Modem.Resampler(ctx.sampleRate);
+        playing=null;
+        standby(job.stop?'Playback stopped.':'Playback finished. Check the receiving device.');
+        refresh();draw();
+      };
+      src.start(when); playing=job;
+      if(saveLast) remember(packets);
+      status('Sending',fmt(buf.duration)+' · Local receiver paused');
+      draw();
+      function tick() {
+        const p=Math.max(0,Math.min(1,(ctx.currentTime-when)/buf.duration));
+        $('fill').style.width=(100*p)+'%';
+        if(playing===job) job.frame=requestAnimationFrame(tick);
+      }
+      tick();
+    } catch(e) {warn('Playback failed. '+e.message); standby();}
+    finally {audioPending=false;refresh();}
+  }
+  function sendMessage(type,s) {
+    try {transmit(Modem.pack(type,s,randID()),true);} catch(e) {warn(e.message);}
+  }
+  $('send').onclick=()=>{
+    try {sendMessage(kind,contents());} catch(e) {warn(e.message);}
+  };
+  $('stop').onclick=()=>{if(playing){playing.stop=true;playing.src.stop();}};
+  $('retry').onclick=()=>transmit($('part').value==='all'?last:[last[Number($('part').value)]],false);
+  $('save').onclick=()=>{
+    try {
+      const data=Modem.wav(Modem.render(Modem.pack(kind,contents(),randID())));
+      const url=URL.createObjectURL(new Blob([data],{type:'audio/wav'}));
+      const a=el('a'); a.href=url; a.download='ChirpNote.wav';
+      document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+      warn();
+    } catch(e) {warn(e.message);}
+  };
+  function readSignal(samples) {
+    const found=[], box=new Modem.Inbox();
+    const receiver=new Modem.Receiver(p=>{
+      const m=box.accept(p); if(m.body) found.push(m);
+    });
+    receiver.push(samples);
+    return found;
+  }
+  function testResult(message,failed=false) {
+    $('testResult').hidden=false;$('testResult').textContent=message;
+    $('testResult').classList.toggle('bad',failed);
+  }
+  $('test').onclick=()=>{
+    try {
+      const msg='Hello, नमस्ते!';
+      const clean=Modem.render(Modem.pack(0,msg,123));
+      const room=new Float32Array(clean.length+5701);
+      for(let i=0;i<room.length;i++) {
+        const j=i-5701;
+        room[i]=(clean[j]||0)*.20+(clean[j-397]||0)*.08+.005*(Math.random()-.5);
+      }
+      const decoded=readSignal(room);
+      if(decoded.length!==1 || decoded[0].body!==msg) throw Error('Could not recover the simulated message.');
+      testResult('Self-test passed. Recovered “'+msg+'” from simulated audio. The microphone and speaker were not used.');
+    } catch(e) {testResult('Self-test failed. '+e.message,true);}
+  };
+  $('load').onclick=()=>$('file').click();
+  $('file').onchange=async()=>{
+    const file=$('file').files[0]; $('file').value='';
+    if(!file) return;
+    try {
+      if(file.size>16*1024*1024) throw Error('Choose a WAV file under 16 MB.');
+      const data=await file.arrayBuffer();
+      const tag=new TextDecoder().decode(data.slice(0,12));
+      if(!tag.startsWith('RIFF') || !tag.endsWith('WAVE')) throw Error('Choose a WAV file.');
+      const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+      const decoder=new Offline(1,1,Modem.RATE);
+      const sound=await decoder.decodeAudioData(data);
+      const msgs=readSignal(sound.getChannelData(0));
+      if(!msgs.length) throw Error('No complete ChirpNote transmission found in the first channel.');
+      for(const msg of msgs) display(msg,'WAV');
+      testResult('Decoded '+msgs.length+' transmission(s) from the file.');
+    } catch(e) {testResult(e.message,true);}
+  };
+  window.addEventListener('pagehide',()=>{if(playing) playing.src.stop(); turnOff();});
+  refresh();
+})();
+</script>
+</body>
+</html>
